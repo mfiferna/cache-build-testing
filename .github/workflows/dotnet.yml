@@ -46,7 +46,9 @@ jobs:
       - name: Set up .NET
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x # matches dotnet/global.json (10.0.100, rollForward latestFeature)
+          # Exact pin: the SDK injects implicit package references versioned after itself
+          # (e.g. Blazor WASM hot reload), so a different SDK breaks locked-mode restore.
+          global-json-file: dotnet/global.json
 
       - name: Restore NuGet cache
         if: matrix.cache == 'cached'
