@@ -1,0 +1,29 @@
+name: bench-all
+
+# Runs every stack's cached vs uncached comparison in one go.
+on:
+  workflow_dispatch:
+    inputs:
+      cache-version:
+        description: Bump to force a cold cache (new cache keys)
+        default: v1
+  schedule:
+    - cron: "17 3 * * 1" # weekly, to keep a time series of results
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tauri:
+    uses: ./.github/workflows/tauri.yml
+    with:
+      cache-version: ${{ inputs.cache-version || 'v1' }}
+  dotnet:
+    uses: ./.github/workflows/dotnet.yml
+    with:
+      cache-version: ${{ inputs.cache-version || 'v1' }}
+  node:
+    uses: ./.github/workflows/node.yml
+    with:
+      cache-version: ${{ inputs.cache-version || 'v1' }}

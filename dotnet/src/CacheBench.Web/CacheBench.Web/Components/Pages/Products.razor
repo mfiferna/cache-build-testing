@@ -1,0 +1,40 @@
+@page "/products"
+@using CacheBench.Application.Products
+@inject ProductService ProductService
+
+<PageTitle>Products</PageTitle>
+
+<h1>Products</h1>
+
+@if (products is null)
+{
+    <p><em>Loading...</em></p>
+}
+else if (products.Count == 0)
+{
+    <p>No products yet. POST some to the API or the gRPC service.</p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>SKU</th><th>Name</th><th>Price</th><th>Stock</th><th>Added</th></tr></thead>
+        <tbody>
+        @foreach (var p in products)
+        {
+            <tr>
+                <td>@p.Sku</td>
+                <td>@p.Name</td>
+                <td>@p.Price.ToString("C")</td>
+                <td><StockBadge Stock="p.Stock" /></td>
+                <td>@p.Age ago</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
+@code {
+    private IReadOnlyList<ProductDto>? products;
+
+    protected override async Task OnInitializedAsync() => products = await ProductService.ListAsync();
+}

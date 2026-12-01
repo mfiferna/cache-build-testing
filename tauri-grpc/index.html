@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <title>Tauri gRPC</title>
+    <script type="module" src="/src/main.ts" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Tauri + gRPC</h1>
+      <p>The Rust backend runs an embedded tonic gRPC server and calls it through a tonic client.</p>
+
+      <section>
+        <h2>Greeter</h2>
+        <form id="greet-form" class="row">
+          <input id="greet-input" placeholder="Enter a name..." />
+          <button type="submit">Greet</button>
+        </form>
+        <p id="greet-msg"></p>
+      </section>
+
+      <section>
+        <h2>Inventory</h2>
+        <form id="item-form" class="row">
+          <input id="item-name" placeholder="Item name" />
+          <input id="item-qty" type="number" min="0" value="1" />
+          <button type="submit">Add</button>
+        </form>
+        <ul id="item-list"></ul>
+      </section>
+
+      <section>
+        <h2>Server</h2>
+        <button id="health-btn">Check health</button>
+        <p id="health-msg"></p>
+      </section>
+    </main>
+  </body>
+</html>

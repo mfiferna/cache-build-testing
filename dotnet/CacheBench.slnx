@@ -1,0 +1,21 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/CacheBench.Api/CacheBench.Api.csproj" />
+    <Project Path="src/CacheBench.Application/CacheBench.Application.csproj" />
+    <Project Path="src/CacheBench.Components/CacheBench.Components.csproj" />
+    <Project Path="src/CacheBench.Contracts/CacheBench.Contracts.csproj" />
+    <Project Path="src/CacheBench.Domain/CacheBench.Domain.csproj" />
+    <Project Path="src/CacheBench.Grpc/CacheBench.Grpc.csproj" />
+    <Project Path="src/CacheBench.Infrastructure/CacheBench.Infrastructure.csproj" />
+    <Project Path="src/CacheBench.Mvc/CacheBench.Mvc.csproj" />
+    <Project Path="src/CacheBench.Worker/CacheBench.Worker.csproj" />
+  </Folder>
+  <Folder Name="/src/CacheBench.Web/">
+    <Project Path="src/CacheBench.Web/CacheBench.Web.Client/CacheBench.Web.Client.csproj" />
+    <Project Path="src/CacheBench.Web/CacheBench.Web/CacheBench.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CacheBench.IntegrationTests/CacheBench.IntegrationTests.csproj" />
+    <Project Path="tests/CacheBench.UnitTests/CacheBench.UnitTests.csproj" />
+  </Folder>
+</Solution>

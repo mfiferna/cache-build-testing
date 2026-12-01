@@ -1,0 +1,96 @@
+name: node
+
+on:
+  push:
+    branches: [main]
+    paths: [node/**, .github/workflows/node.yml, .github/scripts/**]
+  pull_request:
+    paths: [node/**, .github/workflows/node.yml, .github/scripts/**]
+  workflow_dispatch:
+    inputs:
+      cache-version:
+        description: Bump to force a cold cache (new cache keys)
+        default: v1
+  workflow_call:
+    inputs:
+      cache-version:
+        type: string
+        default: v1
+
+permissions:
+  contents: read
+  actions: read # timing report reads job/step durations
+
+env:
+  CACHE_VERSION: ${{ inputs.cache-version || 'v1' }}
+  NEXT_TELEMETRY_DISABLED: 1
+  CI: true
+
+jobs:
+  build:
+    name: node (${{ matrix.cache }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [uncached, cached]
+    defaults:
+      run:
+        working-directory: node
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false # caching is controlled explicitly below
+
+      - name: Restore npm cache
+        if: matrix.cache == 'cached'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-node-${{ env.CACHE_VERSION }}-${{ runner.os }}-${{ hashFiles('node/package-lock.json') }}
+          restore-keys: npm-node-${{ env.CACHE_VERSION }}-${{ runner.os }}-
+
+      - name: Restore Next.js build cache
+        if: matrix.cache == 'cached'
+        uses: actions/cache@v4
+        with:
+          path: node/apps/next-web/.next/cache
+          # Exact hit only when deps *and* sources are unchanged; otherwise fall back to
+          # the newest cache for these deps so Next can reuse what it still can.
+          key: next-${{ env.CACHE_VERSION }}-${{ runner.os }}-${{ hashFiles('node/package-lock.json') }}-${{ hashFiles('node/apps/next-web/src/**', 'node/packages/*/src/**') }}
+          restore-keys: |
+            next-${{ env.CACHE_VERSION }}-${{ runner.os }}-${{ hashFiles('node/package-lock.json') }}-
+            next-${{ env.CACHE_VERSION }}-${{ runner.os }}-
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: lint
+        run: npm run lint
+
+      - name: build
+        run: npm run build
+
+      - name: test
+        run: npm test
+
+  report:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: Compare timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/timing_report.py --stack node --out timings-node.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timings-node
+          path: timings-node.json

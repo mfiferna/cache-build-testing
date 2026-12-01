@@ -1,0 +1,39 @@
+syntax = "proto3";
+
+option csharp_namespace = "CacheBench.Contracts.Inventory";
+
+package inventory.v1;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+
+service Inventory {
+  rpc AddProduct (AddProductRequest) returns (ProductReply);
+  rpc GetProduct (GetProductRequest) returns (ProductReply);
+  rpc ListProducts (google.protobuf.Empty) returns (ListProductsReply);
+  rpc StreamProducts (google.protobuf.Empty) returns (stream ProductReply);
+}
+
+message AddProductRequest {
+  string name = 1;
+  string sku = 2;
+  double price = 3;
+  int32 stock = 4;
+}
+
+message GetProductRequest {
+  int32 id = 1;
+}
+
+message ProductReply {
+  int32 id = 1;
+  string name = 2;
+  string sku = 3;
+  double price = 4;
+  int32 stock = 5;
+  google.protobuf.Timestamp created_at = 6;
+}
+
+message ListProductsReply {
+  repeated ProductReply products = 1;
+}

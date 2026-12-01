@@ -1,0 +1,7 @@
+<span class="stock-badge @(Stock > 0 ? "in" : "out")">
+    @(Stock > 0 ? $"{Stock} in stock" : "Out of stock")
+</span>
+
+@code {
+    [Parameter] public int Stock { get; set; }
+}

@@ -1,0 +1,107 @@
+name: tauri
+
+on:
+  push:
+    branches: [main]
+    paths: [tauri-grpc/**, .github/workflows/tauri.yml, .github/scripts/**]
+  pull_request:
+    paths: [tauri-grpc/**, .github/workflows/tauri.yml, .github/scripts/**]
+  workflow_dispatch:
+    inputs:
+      cache-version:
+        description: Bump to force a cold cache (new cache keys)
+        default: v1
+  workflow_call:
+    inputs:
+      cache-version:
+        type: string
+        default: v1
+
+permissions:
+  contents: read
+  actions: read # timing report reads job/step durations
+
+env:
+  CACHE_VERSION: ${{ inputs.cache-version || 'v1' }}
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0 # what rust-cache sets; applied to both variants for parity
+  CI: true
+
+jobs:
+  build:
+    name: tauri (${{ matrix.cache }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [uncached, cached]
+    defaults:
+      run:
+        working-directory: tauri-grpc
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf libxdo-dev
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Set up Node
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          package-manager-cache: false # caching is controlled explicitly below
+
+      - name: Restore npm cache
+        if: matrix.cache == 'cached'
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: npm-tauri-${{ env.CACHE_VERSION }}-${{ runner.os }}-${{ hashFiles('tauri-grpc/package-lock.json') }}
+          restore-keys: npm-tauri-${{ env.CACHE_VERSION }}-${{ runner.os }}-
+
+      - name: Restore Rust cache
+        if: matrix.cache == 'cached'
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: tauri-grpc/src-tauri -> target
+          prefix-key: rust-${{ env.CACHE_VERSION }}
+          # Cache the target dir from both cargo test (debug) and tauri build (release).
+          cache-all-crates: true
+
+      - name: npm ci
+        run: npm ci --no-audit --no-fund
+
+      - name: cargo test
+        working-directory: tauri-grpc/src-tauri
+        run: cargo test --locked
+
+      - name: tauri build
+        run: npx tauri build --bundles deb
+
+      - uses: actions/upload-artifact@v4
+        if: matrix.cache == 'cached'
+        with:
+          name: tauri-grpc-deb
+          path: tauri-grpc/src-tauri/target/release/bundle/deb/*.deb
+          retention-days: 3
+
+  report:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: Compare timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/timing_report.py --stack tauri --out timings-tauri.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timings-tauri
+          path: timings-tauri.json

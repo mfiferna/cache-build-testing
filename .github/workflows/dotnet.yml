@@ -1,0 +1,86 @@
+name: dotnet
+
+on:
+  push:
+    branches: [main]
+    paths: [dotnet/**, .github/workflows/dotnet.yml, .github/scripts/**]
+  pull_request:
+    paths: [dotnet/**, .github/workflows/dotnet.yml, .github/scripts/**]
+  workflow_dispatch:
+    inputs:
+      cache-version:
+        description: Bump to force a cold cache (new cache keys)
+        default: v1
+  workflow_call:
+    inputs:
+      cache-version:
+        type: string
+        default: v1
+
+permissions:
+  contents: read
+  actions: read # timing report reads job/step durations
+
+env:
+  CACHE_VERSION: ${{ inputs.cache-version || 'v1' }}
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: true
+  NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+  CI: true # enables RestoreLockedMode (see Directory.Build.props)
+
+jobs:
+  build:
+    name: dotnet (${{ matrix.cache }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        cache: [uncached, cached]
+    defaults:
+      run:
+        working-directory: dotnet
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x # matches dotnet/global.json (10.0.100, rollForward latestFeature)
+
+      - name: Restore NuGet cache
+        if: matrix.cache == 'cached'
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ env.CACHE_VERSION }}-${{ runner.os }}-${{ hashFiles('dotnet/**/packages.lock.json') }}
+          restore-keys: nuget-${{ env.CACHE_VERSION }}-${{ runner.os }}-
+
+      - name: dotnet restore
+        run: dotnet restore CacheBench.slnx
+
+      - name: dotnet build
+        run: dotnet build CacheBench.slnx -c Release --no-restore
+
+      - name: dotnet test
+        run: dotnet test CacheBench.slnx -c Release --no-build
+
+      - name: dotnet publish (Blazor web)
+        run: dotnet publish src/CacheBench.Web/CacheBench.Web/CacheBench.Web.csproj -c Release --no-restore -o ../out/web
+
+  report:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: .github/scripts
+      - name: Compare timings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/timing_report.py --stack dotnet --out timings-dotnet.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: timings-dotnet
+          path: timings-dotnet.json
