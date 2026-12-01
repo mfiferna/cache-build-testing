@@ -8,5 +8,9 @@
     <!-- Lock files give CI a stable, content-addressed key for NuGet caching. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <!-- Source-built SDKs (e.g. Ubuntu's apt dotnet-sdk) ship their own builds of some
+         packages in <dotnet>/library-packs, whose hashes differ from nuget.org's and break
+         lock files on other machines. Always resolve from the package feeds instead. -->
+    <DisableImplicitLibraryPacksFolder>true</DisableImplicitLibraryPacksFolder>
   </PropertyGroup>
 </Project>
